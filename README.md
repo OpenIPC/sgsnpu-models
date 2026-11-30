@@ -45,6 +45,36 @@ never on photographs of real plates (`scripts/lpr.sh`). On 2,000 real
 plates the int8 pipeline (v2) reads 97.6% exactly, FP32 97.55%.
 `lpr_eval.md` in a release is the check on the synthetic set.
 
+## What each model is: the `"model"` block
+
+Every model's `.json` (`lpr_spotter.json` and `lpr_recognizer.json` for the
+plate models) has a `"model"` block, so a program can handle the model's
+results knowing only that block, not the model:
+
+```json
+"model": {
+ "name": "yolov8n", "rev": 1, "output": "boxes",
+ "labels": ["person", "bicycle", "car", "motorcycle", "bus", "truck", "cat", "dog"],
+ "input": {"w": 640, "h": 384, "format": "nv12"},
+ "uncertain": {"person": [0.05, 0.25], "car": [0.06, 0.24], "...": []},
+ "files": {"yolov8n.img": "<sha256>"}
+}
+```
+
+- `output`: what a result is — `boxes`, `quads` (oriented boxes),
+  `text` (with `charset`), `classes` (a label for the whole picture) or
+  `mask`.
+- `labels`: the model's own output channels, in order.
+- `uncertain`: the score range a result is doubtful in. For a detector,
+  that is from the `catchEverything` threshold to the `fewerFalseAlarms`
+  one, per label. For the plate recognizer, it is on the whole plate's
+  confidence.
+- `files` with their sha256 identify exactly which model gave a result.
+- `rev` goes up whenever one of its files changes.
+
+`manifests.json` holds what is written by hand; `scripts/manifest.py` adds
+the hashes at release time.
+
 ## Releases
 
 Only the `release` workflow publishes, never a workstation. A release carries
