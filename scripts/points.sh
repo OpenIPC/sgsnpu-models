@@ -34,4 +34,7 @@ grep -v '^#' "$src/models.txt" | while read -r name _ h w _ groups; do
 		"$out/$name.json" "$out/$name.points.md" "$w" "$h" "$groups"
 	{ echo "### $name"; echo; cat "$out/$name.points.md"; echo; } >> "$out/points.md"
 done
+# What each model is (manifests.json), into its .json: after the points,
+# which write that file, and before the sums, which cover it.
+python3 "$src/scripts/manifest.py" "$out" "$src/manifests.json"
 cd "$out" && shopt -s nullglob && sha256sum ./*.img ./*.bin ./*.json | sed 's# \./# #' > SHA256SUMS && cat SHA256SUMS
