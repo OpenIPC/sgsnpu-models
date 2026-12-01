@@ -8,6 +8,8 @@ src=$(cd "$(dirname "$0")/.." && pwd)
 . "$src/scripts/target.sh"
 out=$1; shift
 exec docker run --rm -i -u "$(id -u):$(id -g)" -e HOME=/tmp -e TARGET \
+	-e SIM_PATH="$SIM_PATH" \
 	-v "$src:/src:ro" -v "$(readlink -f "$src/.cache/sdk/$SDK"):/sdk:ro" -v "$out:/out" \
 	"$SIM_IMAGE" bash -c 'cd /sdk && . ./cfg_env.sh &&
-		export PYTHONPATH=/src/scripts/sim32:$PYTHONPATH && cd /tmp && exec "$@"' _ "$@"
+		export PYTHONPATH=${SIM_PATH:+$SIM_PATH:}$PYTHONPATH && cd /tmp &&
+		exec "$@"' _ "$@"

@@ -46,10 +46,13 @@ jobs:
       # for the other's (the firmware picks it by name).
       - name: Tag
         run: |
-          case "$TARGET:$TAG" in
-          s1:v[0-9]*|i6e:i6e-v[0-9]*) ;;
-          *) echo "::error::$TARGET releases are tagged $([ "$TARGET" = i6e ] && echo i6e-vN || echo vN), not $TAG"; exit 1 ;;
-          esac
+          # The whole tag: the previous-release lookup below knows vN and
+          # i6e-vN only, so a v3-test would publish and never be found again.
+          prefix=; [ "$TARGET" = i6e ] && prefix=i6e-
+          if ! [[ $TAG =~ ^${prefix}v[0-9]+$ ]]; then
+            echo "::error::$TARGET releases are tagged ${prefix}vN, not $TAG"
+            exit 1
+          fi
 
       - name: Export dependencies
         run: |
