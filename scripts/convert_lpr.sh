@@ -42,9 +42,7 @@ cp /out/onnx/$name.onnx .
 set +u
 cd /sdk && . ./cfg_env.sh && cd "$work"
 set -u
-python3 -W ignore /sdk/Scripts/ConvertTool/SGS_converter.py onnx \
-	--model_file $name.onnx --input_shapes $shape --input_config input.ini \
-	--input_arrays image --output_arrays $outs \
-	-i /out/lpr/cal/$cal -n pre.py --output_file $name.img > log.txt 2>&1 ||
+. /src/scripts/sgs.sh
+sgs_build "$name" "$shape" image "$outs" /out/lpr/cal/$cal ||
 	{ tail -40 log.txt; exit 1; }
 cp $name.img /out/$name.img

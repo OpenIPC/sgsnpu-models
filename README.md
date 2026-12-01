@@ -1,7 +1,10 @@
 # sgsnpu-models
 
 Object detectors compiled for the NPU ("IPU") of SigmaStar's infinity6c, the
-SSC377x and SSC378x, for majestic's object detection on OpenIPC firmware.
+SSC377x and SSC378x, and of its infinity6e, the SSC338Q and SSC30Kx, for
+majestic's object detection on OpenIPC firmware. A model runs on one IPU
+only: the infinity6c's are the `vN` releases, the infinity6e's `i6e-vN`, with
+the same files ([infinity6e](#infinity6e) below).
 
 | model | input | classes | IPU time on an SSC378DE |
 |---|---|---|---|
@@ -44,6 +47,28 @@ synthetic plates (DejaVu Sans Condensed Bold) pasted into COCO128 pictures,
 never on photographs of real plates (`scripts/lpr.sh`). On 2,000 real
 plates the int8 pipeline (v2) reads 97.6% exactly, FP32 97.55%.
 `lpr_eval.md` in a release is the check on the synthetic set.
+
+## infinity6e
+
+The same models, from the same ONNX, calibration pictures and settings,
+compiled with SGS_IPU_SDK v1.2.2, the infinity6e's toolchain (`TARGET=i6e`).
+Its compiler and offline simulator are 32-bit, so the simulator runs in an
+image of its own (`docker/i6e-sim`), and v1.2.2 has no `SGS_converter.py`:
+`scripts/sgs.sh` runs its three steps, `ConvertTool.py`, `calibrator.py` and
+`compiler.py`, on what the one step is given. Its converter looks every
+input of an op up by name, so an omitted optional input (the spotter's
+Resize) is named first (`scripts/onnx_i6e.py`); the graph computes the same.
+
+| model | IPU time on an SSC30KQ |
+|---|---|
+| `yolov8n.img` | 29.3 ms |
+| `pvdn.img` | 26.5 ms |
+| `lpr_spotter.img`, `lpr_stn.img`, `lpr_rec.img` | 7.1, 0.4 and 37.9 ms |
+
+The offline simulator gives the chip's outputs bit for bit: 17 of 17 tensors
+over the five networks, on an SSC30KQ. The IPU runs a firmware of its own,
+`ipu_firmware.bin` from the same SDK, which the camera's firmware image
+carries, not this repository.
 
 ## What each model is: the `"model"` block
 
@@ -90,9 +115,11 @@ bit: 96 of 96 tensors compared on an SSC378DE.
     bash scripts/build.sh <toolchain.zip> out  # needs Docker
     bash scripts/points.sh out <val2017> <instances_val2017.json>
 
-The compiler is SigmaStar's SGS_IPU_SDK vS1.1.6. It is confidential, is not in
-this repository and cannot be had from it; `scripts/sdk.sh` pins its hash.
-Everything else is pinned here. A rebuild gives the same bytes.
+and for the infinity6e, `TARGET=i6e` before both, with its own toolchain and
+out directory. The compilers are SigmaStar's SGS_IPU_SDK vS1.1.6 and v1.2.2.
+They are confidential, are not in this repository and cannot be had from it;
+`scripts/sdk.sh` pins their hashes. Everything else is pinned here. A rebuild
+gives the same bytes.
 
 ## License
 

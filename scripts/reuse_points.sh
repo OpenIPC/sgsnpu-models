@@ -17,7 +17,7 @@ src=$(cd "$(dirname "$0")/.." && pwd)
 out=$(readlink -f "$1") tag=${2:-}
 # What decides the numbers: the simulation of each frame, the scoring, and
 # the images and labels they are scored on. (points.sh only runs them.)
-POINTS_INPUTS="scripts/sim.py scripts/frame.py scripts/operating_points.py coco.txt"
+POINTS_INPUTS="scripts/sim.py scripts/render.py scripts/frame.py scripts/operating_points.py coco.txt"
 models() { grep -v '^#' "$src/models.txt" | awk 'NF {print $1}'; }
 : > "$out/points.reused"
 models > "$out/points.todo"

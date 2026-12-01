@@ -3,18 +3,27 @@
 # way: release assets are never uploaded from a workstation, so each one can be
 # traced to the commit and run that built it.
 #
-# On the project's own runner, which has the vendor toolchain ($SGS_TOOLCHAIN):
-# it may not be published (scripts/sdk.sh). The runner is registered for one job
-# at a time (--ephemeral), by whoever runs the release, and no workflow here
-# runs on a pull request.
+# On the project's own runner, which has the vendor toolchains ($SGS_TOOLCHAIN
+# for the infinity6c, $SGS_TOOLCHAIN_I6E for the infinity6e): they may not be
+# published (scripts/sdk.sh). The runner is registered for one job at a time
+# (--ephemeral), by whoever runs the release, and no workflow here runs on a
+# pull request.
+#
+# One release is one IPU's models, with the same file names: infinity6c's are
+# tagged vN, infinity6e's i6e-vN.
 name: release
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to create (e.g. v1). Must not exist yet.
+        description: Release tag to create (e.g. v3, or i6e-v1). Must not exist yet.
         required: true
+      target:
+        description: The IPU the models are for (scripts/target.sh)
+        type: choice
+        options: [s1, i6e]
+        default: s1
 
 permissions:
   contents: write
@@ -27,8 +36,23 @@ jobs:
   release:
     runs-on: [self-hosted, sgsnpu]
     timeout-minutes: 240
+    env:
+      TARGET: ${{ inputs.target }}
+      TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/checkout@v4
+
+      # A tag says which IPU it is for, so a release for one is never taken
+      # for the other's (the firmware picks it by name).
+      - name: Tag
+        run: |
+          # The whole tag: the previous-release lookup below knows vN and
+          # i6e-vN only, so a v3-test would publish and never be found again.
+          prefix=; [ "$TARGET" = i6e ] && prefix=i6e-
+          if ! [[ $TAG =~ ^${prefix}v[0-9]+$ ]]; then
+            echo "::error::$TARGET releases are tagged ${prefix}vN, not $TAG"
+            exit 1
+          fi
 
       - name: Export dependencies
         run: |
@@ -38,7 +62,10 @@ jobs:
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
 
       - name: Build
-        run: bash scripts/build.sh "$SGS_TOOLCHAIN" out
+        run: |
+          zip=$SGS_TOOLCHAIN
+          [ "$TARGET" = i6e ] && zip=$SGS_TOOLCHAIN_I6E
+          bash scripts/build.sh "$zip" out
 
       # A detector built byte for byte as in the last release keeps its
       # operating points (reuse_points.sh): measuring them again is an hour of
@@ -47,8 +74,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          prefix=
+          [ "$TARGET" = i6e ] && prefix=i6e-
           prev=$(gh release list --limit 100 --json tagName --jq '.[].tagName' |
-            grep -E '^v[0-9]+$' | sort -V | tail -1 || true)
+            grep -E "^${prefix}v[0-9]+$" | sort -V | tail -1 || true)
           bash scripts/reuse_points.sh out "$prev"
           if [ -s out/points.todo ]; then
             bash scripts/fetch.sh coco.txt .cache/coco
@@ -60,9 +89,14 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
         run: |
           {
+            if [ "$TARGET" = i6e ]; then
+              echo "For the infinity6e's IPU (SSC338Q, SSC30Kx), SGS_IPU_SDK v1.2.2."
+            else
+              echo "For the infinity6c's IPU (SSC377x, SSC378x), SGS_IPU_SDK vS1.1.6."
+            fi
+            echo
             echo "Built by run ${{ github.run_id }} from ${{ github.sha }}."
             echo
             echo "int8 (offline simulator) against FP32 on the eval images:"
