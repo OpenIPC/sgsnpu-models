@@ -35,9 +35,7 @@ I
 # The converter writes beside its input.
 cp /out/onnx/$name.onnx .
 cd /sdk && . ./cfg_env.sh && cd "$work"
-python3 -W ignore /sdk/Scripts/ConvertTool/SGS_converter.py onnx \
-	--model_file $name.onnx --input_shapes 1,3,$h,$w --input_config input.ini \
-	--input_arrays images --output_arrays p0b,p0c,p1b,p1c,p2b,p2c \
-	-i /out/images/cal -n pre.py --output_file $name.img > log.txt 2>&1 ||
+. /src/scripts/sgs.sh
+sgs_build "$name" 1,3,$h,$w images p0b,p0c,p1b,p1c,p2b,p2c /out/images/cal ||
 	{ tail -30 log.txt; exit 1; }
 cp $name.img /out/$name.img

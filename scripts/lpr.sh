@@ -20,7 +20,7 @@ python3 "$src/scripts/lpr_cal.py" "$coco" "$font" "$out" "$out/lpr/eval" 300 2
 for m in lpr_stn lpr_spotter lpr_rec; do
 	bash "$src/scripts/in-sdk.sh" "$out" bash /src/scripts/convert_lpr.sh "$m" < /dev/null
 done
-sim() { bash "$src/scripts/in-sdk.sh" "$out" python3 -W ignore /src/scripts/sim_lpr.py "$@" < /dev/null; }
+sim() { bash "$src/scripts/in-sim.sh" "$out" python3 -W ignore /src/scripts/sim_lpr.py "$@" < /dev/null; }
 sim lpr_spotter /out/lpr/eval/spot /out/raw/lpr/spot
 sim lpr_stn /out/lpr/eval/stn /out/raw/lpr/stn
 python3 "$src/scripts/lpr_eval.py" rects "$out"

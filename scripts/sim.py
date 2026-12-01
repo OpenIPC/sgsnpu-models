@@ -1,22 +1,20 @@
-# sim.py raw  <name> <H> <W> <image-dir> <out-dir>
-# sim.py dets <name> <H> <W> <image-dir> <out-file> <shard> <shards>
+# sim.py raw  <name> <H> <W> <out-dir>
+# sim.py dets <name> <H> <W> <out-file>
 #
 # Runs /out/<name>.img in the vendor's offline simulator, whose outputs are
-# bit-identical to the SSC378DE's. "raw" keeps each image's NV12 and dequantized
-# maps (<id>.npz) for eval.py; "dets" writes "<image id> x1 y1 x2 y2 score
-# class" in input pixels -- every class at or above 0.001 in each cell,
-# per-class NMS at IoU 0.7, at most 300 an image -- for operating_points.py.
-# Runs inside the toolchain image.
-import glob
+# bit-identical to the chip's, on the pictures render.py writes to standard
+# input. "raw" keeps each picture's NV12 and dequantized maps (<id>.npz) for
+# eval.py; "dets" writes "<image id> x1 y1 x2 y2 score class" in input
+# pixels -- every class at or above 0.001 in each cell, per-class NMS at IoU
+# 0.7, at most 300 an image -- and the number of frames, for
+# operating_points.py. Runs inside the simulator's container (in-sim.sh).
 import os
 import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import calibrator_custom
 from calibrator_custom import utils
-from frame import rgb
 
 CONF, NMS_IOU, MAX_DET, BINS = 0.001, 0.7, 300, 16
 
@@ -78,19 +76,32 @@ class Model:
         return x, outs
 
 
-mode, name, h, w, src, out = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5], sys.argv[6]
+def pictures(h, w):
+    """(name, H x W x 3 RGB) from render.py on standard input."""
+    size = h * w * 3
+    inp = sys.stdin.buffer
+    while True:
+        name = inp.read(32)
+        if not name:
+            return
+        data = inp.read(size)
+        if len(name) != 32 or len(data) != size:
+            raise EOFError("a picture cut short on standard input")
+        yield name.decode().strip(), np.frombuffer(data, np.uint8).reshape(h, w, 3)
+
+
+mode, name, h, w, out = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
 model = Model(f"/out/{name}.img")
-files = sorted(glob.glob(src + "/*.jpg"))
 if mode == "raw":
     os.makedirs(out, exist_ok=True)
-    for p in files:
-        x, outs = model(rgb(p, w, h))
-        np.savez(f"{out}/{os.path.basename(p)[:-4]}.npz", nv12=x[0, :, :, 0], *outs)
+    for base, picture in pictures(h, w):
+        x, outs = model(picture)
+        np.savez(f"{out}/{base}.npz", nv12=x[0, :, :, 0], *outs)
 else:
-    shard, shards = int(sys.argv[7]), int(sys.argv[8])
-    files = files[shard::shards]
+    frames = 0
     with open(out, "w") as f:
-        for p in files:
-            for d in decode(model(rgb(p, w, h))[1], h):
-                f.write("%d %.2f %.2f %.2f %.2f %.4f %d\n" % ((int(os.path.basename(p)[:-4]),) + tuple(d)))
-        f.write(f"# frames {len(files)}\n")
+        for base, picture in pictures(h, w):
+            for d in decode(model(picture)[1], h):
+                f.write("%d %.2f %.2f %.2f %.2f %.4f %d\n" % ((int(base),) + tuple(d)))
+            frames += 1
+        f.write(f"# frames {frames}\n")

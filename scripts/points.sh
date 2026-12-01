@@ -22,9 +22,11 @@ grep -v '^#' "$src/models.txt" | while read -r name _ h w _ groups; do
 	inst=$(readlink -f "$3")
 	IMAGES=$(readlink -f "$2"); export IMAGES
 	rm -f "$out/dets/$name".*
-	seq 0 $((jobs - 1)) | xargs -P "$jobs" -I{} bash "$src/scripts/in-sdk.sh" "$out" \
-		python3 -W ignore /src/scripts/sim.py dets "$name" "$h" "$w" /images \
-		"/out/dets/$name.{}" {} "$jobs" > "$out/dets/$name.log" 2>&1
+	export name h w jobs out src
+	seq 0 $((jobs - 1)) | xargs -P "$jobs" -I{} bash -c 'set -o pipefail
+		bash "$src/scripts/in-sdk.sh" "$out" python3 /src/scripts/render.py /images "$h" "$w" {} "$jobs" < /dev/null |
+		bash "$src/scripts/in-sim.sh" "$out" python3 -W ignore /src/scripts/sim.py dets "$name" "$h" "$w" "/out/dets/$name.{}"' \
+		> "$out/dets/$name.log" 2>&1
 	cat "$out/dets/$name".[0-9]* > "$out/dets/$name.txt"
 	# Every shard says how many frames it ran; a short total is a shard that
 	# did not, which would skew every threshold.
