@@ -25,6 +25,6 @@ for p in sorted(glob.glob(src + "/*.npy")):
     if name == "lpr_stn":
         np.save(base + ".npy", res[0].reshape(-1))
     elif name == "lpr_rec":
-        np.savez(base + ".npz", feat=res[0].reshape(256, 256), proj=res[1].reshape(256, 128))
+        np.savez(base + ".npz", feat=res[0].reshape(-1, 256), proj=res[1].reshape(-1, 128))
     else:
         np.savez(base + ".npz", obb_s8=res[0][0].transpose(2, 0, 1), obb_s16=res[1][0].transpose(2, 0, 1))
