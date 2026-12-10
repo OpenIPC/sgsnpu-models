@@ -1,9 +1,11 @@
 #!/bin/bash
 # lpr.sh <out> <cache>: the three licence-plate models majestic reads plates
-# with (lpr_spotter, lpr_stn, lpr_rec), the decoder it runs on the CPU
-# (lpr_dec.bin), the country head (lpr_region.bin) and what majestic reads the
-# model by (lpr_manifest.json: alphabet, plate formats, countries), from
-# lpr-onnx-world in sources.txt; called by build.sh.
+# with (spotter, STN, recognizer), the decoder it runs on the CPU, the country
+# head and the manifest majestic reads the model by (alphabet, plate formats,
+# countries, and the set's files), from the lpr-*-onnx sources in sources.txt;
+# called by build.sh. The set is named after its model -- lpr-world-v2.json,
+# lpr-world-v2-rec.img, lpr-spotter-v13b.img, ... (lpr_set.py) -- and built
+# under working names (lpr_rec.img, ...) in between.
 #
 # They are calibrated on synthetic plates pasted into COCO128 pictures
 # (lpr_cal.py), not on photographs of real ones, and checked against FP32 on a
@@ -11,10 +13,8 @@
 set -euo pipefail
 src=$(cd "$(dirname "$0")/.." && pwd)
 out=$1 cache=$2
-tar -xzf "$cache/lpr-onnx-world-v1.tar.gz" -C "$out/onnx"
-for f in lpr_dec.bin lpr_region.bin lpr_manifest.json; do
-	mv -f "$out/onnx/$f" "$out/$f"
-done
+tar -xzf "$cache/lpr-world-v2-onnx.tar.gz" -C "$out/onnx"
+python3 "$src/scripts/lpr_set.py" in "$out"
 unzip -qo -j -d "$cache" "$cache/dejavu-fonts-ttf-2.37.zip" \
 	'dejavu-fonts-ttf-2.37/ttf/DejaVuSansCondensed-Bold.ttf'
 font=$cache/DejaVuSansCondensed-Bold.ttf coco=$cache/coco128/images/train2017
@@ -30,3 +30,4 @@ sim lpr_stn /out/lpr/eval/stn /out/raw/lpr/stn
 python3 "$src/scripts/lpr_eval.py" rects "$out"
 sim lpr_rec /out/lpr/eval/rec_q /out/raw/lpr/rec
 python3 "$src/scripts/lpr_eval.py" report "$out"
+python3 "$src/scripts/lpr_set.py" out "$out" .img

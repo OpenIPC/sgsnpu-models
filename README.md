@@ -25,14 +25,24 @@ describes.
 
 ## Licence plates
 
-| file | input | what | IPU time on an SSC378DE |
-|---|---|---|---|
-| `lpr_spotter.img` | 416x256 NV12 | finds plates as oriented boxes (stride 8 and 16) | the three, 17-19 ms a plate |
-| `lpr_stn.img` | 130x70 YUV | the 20 control points that straighten a plate | |
-| `lpr_rec.img` | 128x64 YUV | the recognizer's features and their attention projection | |
-| `lpr_dec.bin` | | the attention decoder, float32, run on the CPU | |
-| `lpr_region.bin` | | the country head: which country a plate is from, float32, on the CPU | |
-| `lpr_manifest.json` | | the alphabet, each country's plate formats and the countries' codes | |
+| file | input | what |
+|---|---|---|
+| `lpr-world-v2.json` | | the model's manifest: its name, its files, the alphabet, each country's plate formats and the countries' codes |
+| `lpr-spotter-v13b.img` | 416x256 NV12 | finds plates as oriented boxes (stride 8 and 16) |
+| `lpr-world-v2-stn.img` | 130x70 YUV | the 20 control points that straighten a plate |
+| `lpr-world-v2-rec.img` | 128x64 YUV | the recognizer's features and their attention projection |
+| `lpr-world-v2-dec.bin` | | the attention decoder, float32, run on the CPU |
+| `lpr-world-v2-region.bin` | | the country head: which country a plate is from, float32, on the CPU |
+
+A plate model is a set of files named after it, and its manifest is the
+set's entry point: majestic reads `lpr-world-v2.json` and loads the files its
+`"files"` name (`lpr.model` picks a set by name where several are installed).
+The name is the model's own, the one it has in training and evaluation:
+`lpr-world-v2` is the second world recognizer, `lpr-spotter-v13b` the spotter
+it was made with. v3 and earlier shipped one Russian model under fixed names
+(`lpr_spotter.img`, `lpr_stn.img`, `lpr_rec.img`, `lpr_dec.bin`), which
+majestic still reads where there is no manifest; on an SSC378DE those three
+networks took 17-19 ms a plate.
 
 For majestic's licence-plate reading on infinity6c (its `lpr` settings). A
 plate recognizer (thin-plate-spline transformer, convolutional encoder,
@@ -46,12 +56,11 @@ Soviet-era ones, the Netherlands, Germany, Belgium, France, Poland, Spain,
 Italy and China, in one alphabet of 90 glyphs (digits, the Latin letters,
 the Cyrillic ones that look like no Latin letter, and the Chinese province
 and special characters). It also says which country a plate is from: the
-country head (`lpr_region.bin`) weighs the plate's look, and majestic weighs
-that by whether the number fits the country's formats (`lpr_manifest.json`,
-which majestic reads beside the decoder). v3 and earlier read Russian and
-Soviet-era plates only, with no manifest.
+country head (`lpr-world-v2-region.bin`) weighs the plate's look, and
+majestic weighs that by whether the number fits the country's formats (the
+manifest's). v3 and earlier read Russian and Soviet-era plates only.
 
-The sources are the exported networks, `lpr-onnx-world-v1.tar.gz` in
+The sources are the exported networks, `lpr-world-v2-onnx.tar.gz` in
 `sources.txt`; the networks were trained elsewhere and their training data
 is not published. They are calibrated, and checked against FP32, on
 synthetic plates (DejaVu Sans Condensed Bold) pasted into COCO128 pictures,
@@ -86,7 +95,7 @@ Resize) is named first (`scripts/onnx_i6e.py`); the graph computes the same.
 |---|---|
 | `yolov8n.img` | 29.3 ms |
 | `pvdn.img` | 26.5 ms |
-| `lpr_spotter.img`, `lpr_stn.img`, `lpr_rec.img` | 7.1, 0.4 and 37.9 ms |
+| v3's `lpr_spotter.img`, `lpr_stn.img`, `lpr_rec.img` | 7.1, 0.4 and 37.9 ms |
 
 The offline simulator gives the chip's outputs bit for bit: 17 of 17 tensors
 over the five networks, on an SSC30KQ. The IPU runs a firmware of its own,
@@ -95,8 +104,8 @@ carries, not this repository.
 
 ## What each model is: the `"model"` block
 
-Every model's `.json` (`lpr_spotter.json` and `lpr_recognizer.json` for the
-plate models) has a `"model"` block, so a program can handle the model's
+Every model's `.json` (`lpr-spotter-v13b.json`, and for the plate
+recognizer its manifest, `lpr-world-v2.json`) has a `"model"` block, so a program can handle the model's
 results knowing only that block, not the model:
 
 ```json
