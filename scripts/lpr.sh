@@ -1,7 +1,9 @@
 #!/bin/bash
 # lpr.sh <out> <cache>: the three licence-plate models majestic reads plates
-# with (lpr_spotter, lpr_stn, lpr_rec) and the decoder it runs on the CPU
-# (lpr_dec.bin), from lpr-onnx in sources.txt; called by build.sh.
+# with (lpr_spotter, lpr_stn, lpr_rec), the decoder it runs on the CPU
+# (lpr_dec.bin), the country head (lpr_region.bin) and what majestic reads the
+# model by (lpr_manifest.json: alphabet, plate formats, countries), from
+# lpr-onnx-world in sources.txt; called by build.sh.
 #
 # They are calibrated on synthetic plates pasted into COCO128 pictures
 # (lpr_cal.py), not on photographs of real ones, and checked against FP32 on a
@@ -9,8 +11,10 @@
 set -euo pipefail
 src=$(cd "$(dirname "$0")/.." && pwd)
 out=$1 cache=$2
-tar -xzf "$cache/lpr-onnx-v1.tar.gz" -C "$out/onnx"
-mv -f "$out/onnx/lpr_dec.bin" "$out/lpr_dec.bin"
+tar -xzf "$cache/lpr-onnx-world-v1.tar.gz" -C "$out/onnx"
+for f in lpr_dec.bin lpr_region.bin lpr_manifest.json; do
+	mv -f "$out/onnx/$f" "$out/$f"
+done
 unzip -qo -j -d "$cache" "$cache/dejavu-fonts-ttf-2.37.zip" \
 	'dejavu-fonts-ttf-2.37/ttf/DejaVuSansCondensed-Bold.ttf'
 font=$cache/DejaVuSansCondensed-Bold.ttf coco=$cache/coco128/images/train2017

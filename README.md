@@ -31,22 +31,45 @@ describes.
 | `lpr_stn.img` | 130x70 YUV | the 20 control points that straighten a plate | |
 | `lpr_rec.img` | 128x64 YUV | the recognizer's features and their attention projection | |
 | `lpr_dec.bin` | | the attention decoder, float32, run on the CPU | |
+| `lpr_region.bin` | | the country head: which country a plate is from, float32, on the CPU | |
+| `lpr_manifest.json` | | the alphabet, each country's plate formats and the countries' codes | |
 
 For majestic's licence-plate reading on infinity6c (its `lpr` settings). A
 plate recognizer (thin-plate-spline transformer, convolutional encoder,
 attention decoder) does not run on the IPU whole, so it comes as three parts:
 the networks here, and between and after them the spline, the sampling and
 the decoder, which majestic runs on the CPU (its `src/detect/lpr.c`;
-`scripts/lpr.py` is the same arithmetic in numpy). The alphabet is that of
-Russian and Soviet-era plates.
+`scripts/lpr.py` is the same arithmetic in numpy).
 
-The sources are the exported networks, `lpr-onnx-v1.tar.gz` in
+From v4 one model reads the plates of several countries: Russia and the
+Soviet-era ones, the Netherlands, Germany, Belgium, France, Poland, Spain,
+Italy and China, in one alphabet of 90 glyphs (digits, the Latin letters,
+the Cyrillic ones that look like no Latin letter, and the Chinese province
+and special characters). It also says which country a plate is from: the
+country head (`lpr_region.bin`) weighs the plate's look, and majestic weighs
+that by whether the number fits the country's formats (`lpr_manifest.json`,
+which majestic reads beside the decoder). v3 and earlier read Russian and
+Soviet-era plates only, with no manifest.
+
+The sources are the exported networks, `lpr-onnx-world-v1.tar.gz` in
 `sources.txt`; the networks were trained elsewhere and their training data
 is not published. They are calibrated, and checked against FP32, on
 synthetic plates (DejaVu Sans Condensed Bold) pasted into COCO128 pictures,
-never on photographs of real plates (`scripts/lpr.sh`). On 2,000 real
-plates the int8 pipeline (v2) reads 97.6% exactly, FP32 97.55%.
-`lpr_eval.md` in a release is the check on the synthetic set.
+never on photographs of real plates (`scripts/lpr.sh`).
+`lpr_eval.md` in a release is the check on the synthetic set. On held-out
+real plates, the int8 pipeline (offline simulator, the camera's steps from
+the plate's crop) reads exactly:
+
+| plates | int8 | FP32 |
+|---|---|---|
+| Russia, 2,000 | 98.65% | 98.65% |
+| Netherlands, 412 | 93.2% | 92.7% |
+| China (CRPD), 2,000 | 95.1% | 95.05% |
+| China (CCPD, hard), 2,000 | 90.25% | 90.6% |
+| China (CCPD, green), 2,000 | 94.45% | 94.55% |
+
+v3's Russian-only model read 97.6% of the same 2,000 Russian plates. The
+other European countries' plates are measured on synthetic plates only.
 
 ## infinity6e
 
