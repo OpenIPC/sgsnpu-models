@@ -65,7 +65,8 @@ The sources are the exported networks, `lpr-world-v2-onnx.tar.gz` in
 is not published. They are calibrated, and checked against FP32, on
 synthetic plates (DejaVu Sans Condensed Bold) pasted into COCO128 pictures,
 never on photographs of real plates (`scripts/lpr.sh`).
-`lpr_eval.md` in a release is the check on the synthetic set. On held-out
+`lpr_eval.md` in a release is the check on the synthetic set, whose plates are
+Russian-looking only; the other countries' int8 is the real-plate check below. On held-out
 real plates, the int8 pipeline (offline simulator, the camera's steps from
 the plate's crop) reads exactly:
 
