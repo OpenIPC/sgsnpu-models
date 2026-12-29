@@ -1,10 +1,12 @@
 # sgsnpu-models
 
 Object detectors compiled for the NPU ("IPU") of SigmaStar's infinity6c, the
-SSC377x and SSC378x, and of its infinity6e, the SSC338Q and SSC30Kx, for
-majestic's object detection on OpenIPC firmware. A model runs on one IPU
-only: the infinity6c's are the `vN` releases, the infinity6e's `i6e-vN`, with
-the same files ([infinity6e](#infinity6e) below).
+SSC377x and SSC378x, of its infinity6e, the SSC338Q and SSC30Kx, and of its
+Ifado, the SSC373 and SSC375, for majestic's object detection on OpenIPC
+firmware. A model runs on one IPU only: the infinity6c's are the `vN`
+releases, the infinity6e's `i6e-vN`, with the same files
+([infinity6e](#infinity6e) below), and Ifado's `ifado-vN`, the detectors only
+([Ifado](#ifado) below).
 
 | model | input | classes | IPU time on an SSC378DE |
 |---|---|---|---|
@@ -103,6 +105,22 @@ over the five networks, on an SSC30KQ. The IPU runs a firmware of its own,
 `ipu_firmware.bin` from the same SDK, which the camera's firmware image
 carries, not this repository.
 
+## Ifado
+
+The two detectors, from the same checkpoints, export and calibration pictures.
+There are no licence-plate models. **This repository does not build them**:
+they are compiled on a workstation, with a compiler that is not published, and
+cannot be rebuilt from here.
+
+| model | IPU time on an SSC373 |
+|---|---|
+| `yolov8n.img` | 110 ms |
+| `pvdn.img` | 96 ms |
+
+The int8 side of their `eval.md` and `points.md` is that compiler's own model
+of the IPU's arithmetic. It gave the chip's outputs bit for bit: 36 of 36
+tensors, both networks on three pictures, on an SSC373. No SSC375 has run them.
+
 ## What each model is: the `"model"` block
 
 Every model's `.json` (`lpr-spotter-v13b.json`, and for the plate
@@ -135,11 +153,13 @@ the hashes at release time.
 
 ## Releases
 
-Only the `release` workflow publishes, never a workstation. A release carries
+Only the `release` workflow publishes `vN` and `i6e-vN`, never a workstation.
+`ifado-vN` is the exception ([Ifado](#ifado)): it is compiled and published by
+hand, and its notes say so. A release carries
 the models, their `.json`, `SHA256SUMS`, `eval.md` (int8 against FP32 on
 held-out images; a model that loses a detection at 0.5 fails the release) and
-`points.md` (what each preset achieves on COCO val2017). The int8 side of both
-is the vendor's offline simulator, which gives the hardware's outputs bit for
+`points.md` (what each preset achieves on COCO val2017). Except for Ifado, the
+int8 side of both is the vendor's offline simulator, which gives the hardware's outputs bit for
 bit: 96 of 96 tensors compared on an SSC378DE.
 
 ## Building
