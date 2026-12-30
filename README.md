@@ -5,8 +5,8 @@ SSC377x and SSC378x, of its infinity6e, the SSC338Q and SSC30Kx, and of its
 Ifado, the SSC373 and SSC375, for majestic's object detection on OpenIPC
 firmware. A model runs on one IPU only: the infinity6c's are the `vN`
 releases, the infinity6e's `i6e-vN`, with the same files
-([infinity6e](#infinity6e) below), and Ifado's `ifado-vN`, the detectors only
-([Ifado](#ifado) below).
+([infinity6e](#infinity6e) below), and Ifado's `ifado-vN` ([Ifado](#ifado)
+below).
 
 | model | input | classes | IPU time on an SSC378DE |
 |---|---|---|---|
@@ -107,19 +107,26 @@ carries, not this repository.
 
 ## Ifado
 
-The two detectors, from the same checkpoints, export and calibration pictures.
-There are no licence-plate models. **This repository does not build them**:
-they are compiled on a workstation, with a compiler that is not published, and
+The same models, from the same checkpoints and exports; `ifado-v2` has the first
+licence-plate models, `ifado-v3` has `lpr-world-v2`, and `ifado-v1` the
+detectors only. **This repository does not build them**: they are compiled on a
+workstation, with a compiler that is not published, and
 cannot be rebuilt from here.
 
 | model | IPU time on an SSC373 |
 |---|---|
 | `yolov8n.img` | 110 ms |
 | `pvdn.img` | 96 ms |
+| finding a plate, straightening it | 16.9 ms, 0.4 ms |
+| reading it: first models, `lpr-world-v2` | 27.2 ms, 41.0 ms |
 
 The int8 side of their `eval.md` and `points.md` is that compiler's own model
-of the IPU's arithmetic. It gave the chip's outputs bit for bit: 36 of 36
-tensors, both networks on three pictures, on an SSC373. No SSC375 has run them.
+of the IPU's arithmetic, `lpr_eval.md`'s too. It gave the chip's outputs bit for
+bit on an SSC373: 36 of 36 tensors for the detectors, and 30 of 30 for each
+plate set. In majestic there, 12 car photographs with drawn plates, fed in place
+of the sensor's picture, read right 11 times with the first models and 12 times
+with `lpr-world-v2`, which named the wrong country for three of them. No SSC375
+has run them, and no real plate has been read through an Ifado camera's lens.
 
 ## What each model is: the `"model"` block
 
